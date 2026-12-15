@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import axios from "axios";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
@@ -9,12 +10,82 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { BlogCard } from "./BlogCard";
-import { blogPosts } from "../data/blogPosts";
 
 const categories = ["Highlight", "Cat", "Inspiration", "General"];
+const API_URL = "https://blog-post-project-api.vercel.app/posts";
+
+function formatPostDate(isoDate) {
+  if (!isoDate) return "";
+  return new Date(isoDate).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
 
 function ArticleSection() {
   const [category, setCategory] = useState("Highlight");
+  const [posts, setPosts] = useState([]);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
+
+  // รีเซ็ตข้อมูลเมื่อเปลี่ยนหมวดหมู่
+  const handleSelectCategory = (nextCategory) => {
+    setCategory(nextCategory);
+    setPosts([]);
+    setPage(1);
+    setHasMore(true);
+  };
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    const fetchPosts = async () => {
+      setIsLoading(true);
+      try {
+        const categoryParam = category === "Highlight" ? "" : category;
+        const response = await axios.get(API_URL, {
+          params: {
+            page,
+            limit: 6,
+            category: categoryParam,
+          },
+        });
+
+        if (isCancelled) return;
+
+        const fetchedPosts = response.data.posts || [];
+        setPosts((prevPosts) =>
+          page === 1 ? fetchedPosts : [...prevPosts, ...fetchedPosts]
+        );
+
+        const currentPage = response.data.currentPage ?? page;
+        const totalPages = response.data.totalPages ?? 1;
+        setHasMore(currentPage < totalPages);
+      } catch (error) {
+        if (!isCancelled) {
+          console.error("Error fetching posts:", error);
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    fetchPosts();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [page, category]);
+
+  const handleLoadMore = () => {
+    if (!isLoading && hasMore) {
+      setPage((prevPage) => prevPage + 1);
+    }
+  };
 
   return (
     <section className="w-full bg-[#F9F8F6] px-6 lg:px-[120px] pb-16 flex justify-center">
@@ -31,7 +102,7 @@ function ArticleSection() {
                 key={cat}
                 type="button"
                 disabled={category === cat}
-                onClick={() => setCategory(cat)}
+                onClick={() => handleSelectCategory(cat)}
                 className={`px-4 py-3 transition-colors rounded-sm text-sm font-medium ${
                   category === cat
                     ? "bg-[#DAD6D1] text-[#26231E]"
@@ -56,10 +127,7 @@ function ArticleSection() {
           {/* Mobile Category Select */}
           <div className="md:hidden w-full flex flex-col gap-1.5">
             <span className="text-sm text-[#75716B]">Category</span>
-            <Select
-              value={category}
-              onValueChange={(value) => setCategory(value)}
-            >
+            <Select value={category} onValueChange={handleSelectCategory}>
               <SelectTrigger className="w-full h-11 rounded-lg bg-white border-[#DAD6D1] text-sm text-[#75716B]">
                 <SelectValue placeholder="Select category" />
               </SelectTrigger>
@@ -77,7 +145,7 @@ function ArticleSection() {
 
         {/* Blog Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {blogPosts.map((post) => (
+          {posts.map((post) => (
             <BlogCard
               key={post.id}
               image={post.image}
@@ -85,13 +153,28 @@ function ArticleSection() {
               title={post.title}
               description={post.description}
               author={post.author}
-              date={post.date}
+              date={formatPostDate(post.date)}
             />
           ))}
         </div>
+
+        {/* View More Button */}
+        {hasMore && (
+          <div className="text-center mt-8">
+            <button
+              type="button"
+              onClick={handleLoadMore}
+              disabled={isLoading}
+              className="text-sm font-medium text-[#26231E] underline hover:text-muted-foreground disabled:opacity-50 cursor-pointer"
+            >
+              {isLoading ? "Loading..." : "View more"}
+            </button>
+          </div>
+        )}
       </div>
     </section>
   );
 }
 
 export default ArticleSection;
+
