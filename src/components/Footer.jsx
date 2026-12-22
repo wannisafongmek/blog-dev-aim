@@ -1,4 +1,3 @@
-import React from "react";
 import { Globe, Mail } from "lucide-react";
 
 function LinkedinIcon({ className }) {
@@ -85,3 +84,5 @@ export function Footer() {
     </footer>
   );
 }
+
+export default Footer;

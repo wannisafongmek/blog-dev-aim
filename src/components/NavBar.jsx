@@ -1,4 +1,3 @@
-import React from "react";
 import { Menu } from "lucide-react";
 import {
   DropdownMenu,
@@ -38,14 +37,11 @@ export function NavBar() {
       {/* Mobile Hamburger + Dropdown Menu */}
       <div className="md:hidden">
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              aria-label="Open menu"
-              className="p-2 text-[#26231E] rounded-md hover:bg-[#F9F8F6] transition cursor-pointer"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
+          <DropdownMenuTrigger
+            aria-label="Open menu"
+            className="p-2 text-[#26231E] rounded-md hover:bg-[#F9F8F6] transition cursor-pointer"
+          >
+            <Menu className="w-5 h-5" />
           </DropdownMenuTrigger>
 
           <DropdownMenuContent
@@ -53,22 +49,12 @@ export function NavBar() {
             sideOffset={12}
             className="w-[calc(100vw-3rem)] max-w-sm p-6 rounded-xl bg-white border border-[#EFEEEB] shadow-md flex flex-col gap-4"
           >
-            <DropdownMenuItem asChild className="p-0 focus:bg-transparent">
-              <button
-                type="button"
-                className="w-full py-3.5 rounded-full border border-[#DAD6D1] bg-white text-sm font-medium text-[#26231E] hover:bg-[#F9F8F6] transition cursor-pointer"
-              >
-                Log in
-              </button>
+            <DropdownMenuItem className="w-full justify-center py-3.5 rounded-full border border-[#DAD6D1] bg-white text-sm font-medium text-[#26231E] focus:bg-[#F9F8F6] focus:text-[#26231E] transition cursor-pointer">
+              Log in
             </DropdownMenuItem>
 
-            <DropdownMenuItem asChild className="p-0 focus:bg-transparent">
-              <button
-                type="button"
-                className="w-full py-3.5 rounded-full bg-[#26231E] text-sm font-medium text-white hover:bg-black transition cursor-pointer"
-              >
-                Sign up
-              </button>
+            <DropdownMenuItem className="w-full justify-center py-3.5 rounded-full bg-[#26231E] text-sm font-medium text-white focus:bg-black focus:text-white transition cursor-pointer">
+              Sign up
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

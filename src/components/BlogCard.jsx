@@ -1,4 +1,4 @@
-import React from "react";
+import { Link } from "react-router-dom";
 import authorImage from "../assets/author-image.jpeg";
 
 const CATEGORY_STYLES = {
@@ -8,6 +8,7 @@ const CATEGORY_STYLES = {
 };
 
 export function BlogCard({
+  id,
   image,
   category,
   title,
@@ -15,18 +16,20 @@ export function BlogCard({
   author,
   date,
 }) {
+  const postUrl = `/post/${id}`;
+
   return (
     <article className="flex flex-col gap-4">
-      <a
-        href="#"
+      <Link
+        to={postUrl}
         className="block w-full h-[212px] md:h-[360px] overflow-hidden rounded-[16px]"
       >
         <img
           src={image}
           alt={title}
-          className="w-full h-full object-cover rounded-[16px]"
+          className="w-full h-full object-cover rounded-[16px] transition-transform duration-300 hover:scale-[1.02]"
         />
-      </a>
+      </Link>
 
       <div className="flex flex-col flex-1">
         <div className="flex">
@@ -39,11 +42,11 @@ export function BlogCard({
           </span>
         </div>
 
-        <a href="#">
+        <Link to={postUrl}>
           <h2 className="text-start font-bold text-xl text-[#26231E] mb-2 line-clamp-2 hover:underline">
             {title}
           </h2>
-        </a>
+        </Link>
 
         <p className="text-[#75716B] text-sm mb-4 flex-grow line-clamp-3">
           {description}
