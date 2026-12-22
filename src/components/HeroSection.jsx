@@ -1,4 +1,3 @@
-import React from "react";
 import authorImage from "../assets/author-image.jpeg";
 
 export function HeroSection() {
@@ -46,3 +45,5 @@ export function HeroSection() {
     </section>
   );
 }
+
+export default HeroSection;

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import axios from "axios";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -25,12 +25,29 @@ function formatPostDate(isoDate) {
 
 function ArticleSection() {
   const [category, setCategory] = useState("Highlight");
+  const [keyword, setKeyword] = useState("");
+  const [debouncedKeyword, setDebouncedKeyword] = useState("");
   const [posts, setPosts] = useState([]);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
 
-  // รีเซ็ตข้อมูลเมื่อเปลี่ยนหมวดหมู่
+  // Debounce คำค้นหาไม่ให้ยิง API ถี่เกินไปตอนพิมพ์
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const nextKeyword = keyword.trim();
+      // คำค้นหาไม่เปลี่ยน ไม่ต้องล้างรายการ เพราะจะไม่มีการยิง API ใหม่
+      if (nextKeyword === debouncedKeyword) return;
+
+      setDebouncedKeyword(nextKeyword);
+      setPosts([]);
+      setPage(1);
+      setHasMore(true);
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [keyword, debouncedKeyword]);
+
   const handleSelectCategory = (nextCategory) => {
     setCategory(nextCategory);
     setPosts([]);
@@ -44,15 +61,18 @@ function ArticleSection() {
     const fetchPosts = async () => {
       setIsLoading(true);
       try {
-        const categoryParam = category === "Highlight" ? "" : category;
-        const response = await axios.get(API_URL, {
-          params: {
-            page,
-            limit: 6,
-            category: categoryParam,
-          },
-        });
+        const params = {
+          page,
+          limit: 6,
+        };
+        if (category !== "Highlight") {
+          params.category = category;
+        }
+        if (debouncedKeyword) {
+          params.keyword = debouncedKeyword;
+        }
 
+        const response = await axios.get(API_URL, { params });
         if (isCancelled) return;
 
         const fetchedPosts = response.data.posts || [];
@@ -79,7 +99,7 @@ function ArticleSection() {
     return () => {
       isCancelled = true;
     };
-  }, [page, category]);
+  }, [page, category, debouncedKeyword]);
 
   const handleLoadMore = () => {
     if (!isLoading && hasMore) {
@@ -118,6 +138,8 @@ function ArticleSection() {
           <div className="relative w-full md:w-[320px]">
             <Input
               type="text"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
               placeholder="Search"
               className="h-11 pr-10 rounded-lg bg-white border-[#DAD6D1] text-sm placeholder:text-[#75716B]"
             />
@@ -148,6 +170,7 @@ function ArticleSection() {
           {posts.map((post) => (
             <BlogCard
               key={post.id}
+              id={post.id}
               image={post.image}
               category={post.category}
               title={post.title}
@@ -157,6 +180,12 @@ function ArticleSection() {
             />
           ))}
         </div>
+
+        {!isLoading && posts.length === 0 && (
+          <p className="text-center text-sm text-[#75716B] py-10">
+            No articles found.
+          </p>
+        )}
 
         {/* View More Button */}
         {hasMore && (
@@ -177,4 +206,3 @@ function ArticleSection() {
 }
 
 export default ArticleSection;
-
