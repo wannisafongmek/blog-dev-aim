@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { Search } from "lucide-react";
@@ -46,6 +46,15 @@ function ArticleSection() {
     setHasMore(true);
   };
 
+  const handleSearchChange = (e) => {
+    const nextKeyword = e.target.value;
+    setSearchKeyword(nextKeyword);
+    if (!nextKeyword.trim()) {
+      setSearchResults([]);
+      setShowDropdown(false);
+    }
+  };
+
   // โหลดบทความหลักตาม Category และ Page
   useEffect(() => {
     let isCancelled = false;
@@ -85,11 +94,7 @@ function ArticleSection() {
   // ค้นหาบทความสำหรับ Dropdown ใต้ช่อง Search
   useEffect(() => {
     const trimmed = searchKeyword.trim();
-    if (!trimmed) {
-      setSearchResults([]);
-      setShowDropdown(false);
-      return;
-    }
+    if (!trimmed) return;
 
     let isCancelled = false;
     const timer = setTimeout(async () => {
@@ -155,7 +160,7 @@ function ArticleSection() {
               value={searchKeyword}
               onFocus={() => searchKeyword.trim() && setShowDropdown(true)}
               onBlur={() => setTimeout(() => setShowDropdown(false), 180)}
-              onChange={(e) => setSearchKeyword(e.target.value)}
+              onChange={handleSearchChange}
               placeholder="Search"
               className="h-11 pr-10 rounded-lg bg-white border-[#DAD6D1] text-sm placeholder:text-[#75716B]"
             />
