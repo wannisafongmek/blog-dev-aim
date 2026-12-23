@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -24,29 +25,19 @@ function formatPostDate(isoDate) {
 }
 
 function ArticleSection() {
+  const navigate = useNavigate();
+
   const [category, setCategory] = useState("Highlight");
-  const [keyword, setKeyword] = useState("");
-  const [debouncedKeyword, setDebouncedKeyword] = useState("");
   const [posts, setPosts] = useState([]);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Debounce คำค้นหาไม่ให้ยิง API ถี่เกินไปตอนพิมพ์
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      const nextKeyword = keyword.trim();
-      // คำค้นหาไม่เปลี่ยน ไม่ต้องล้างรายการ เพราะจะไม่มีการยิง API ใหม่
-      if (nextKeyword === debouncedKeyword) return;
-
-      setDebouncedKeyword(nextKeyword);
-      setPosts([]);
-      setPage(1);
-      setHasMore(true);
-    }, 350);
-
-    return () => clearTimeout(timer);
-  }, [keyword, debouncedKeyword]);
+  // State สำหรับ Search Suggestion Dropdown
+  const [searchKeyword, setSearchKeyword] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showDropdown, setShowDropdown] = useState(false);
 
   const handleSelectCategory = (nextCategory) => {
     setCategory(nextCategory);
@@ -55,21 +46,25 @@ function ArticleSection() {
     setHasMore(true);
   };
 
+  const handleSearchChange = (e) => {
+    const nextKeyword = e.target.value;
+    setSearchKeyword(nextKeyword);
+    if (!nextKeyword.trim()) {
+      setSearchResults([]);
+      setShowDropdown(false);
+    }
+  };
+
+  // โหลดบทความหลักตาม Category และ Page
   useEffect(() => {
     let isCancelled = false;
 
     const fetchPosts = async () => {
       setIsLoading(true);
       try {
-        const params = {
-          page,
-          limit: 6,
-        };
+        const params = { page, limit: 6 };
         if (category !== "Highlight") {
           params.category = category;
-        }
-        if (debouncedKeyword) {
-          params.keyword = debouncedKeyword;
         }
 
         const response = await axios.get(API_URL, { params });
@@ -84,22 +79,46 @@ function ArticleSection() {
         const totalPages = response.data.totalPages ?? 1;
         setHasMore(currentPage < totalPages);
       } catch (error) {
-        if (!isCancelled) {
-          console.error("Error fetching posts:", error);
-        }
+        if (!isCancelled) console.error("Error fetching posts:", error);
       } finally {
-        if (!isCancelled) {
-          setIsLoading(false);
-        }
+        if (!isCancelled) setIsLoading(false);
       }
     };
 
     fetchPosts();
-
     return () => {
       isCancelled = true;
     };
-  }, [page, category, debouncedKeyword]);
+  }, [page, category]);
+
+  // ค้นหาบทความสำหรับ Dropdown ใต้ช่อง Search
+  useEffect(() => {
+    const trimmed = searchKeyword.trim();
+    if (!trimmed) return;
+
+    let isCancelled = false;
+    const timer = setTimeout(async () => {
+      setIsSearching(true);
+      try {
+        const response = await axios.get(API_URL, {
+          params: { keyword: trimmed, limit: 6 },
+        });
+        if (!isCancelled) {
+          setSearchResults(response.data.posts || []);
+          setShowDropdown(true);
+        }
+      } catch (error) {
+        if (!isCancelled) console.error("Error searching posts:", error);
+      } finally {
+        if (!isCancelled) setIsSearching(false);
+      }
+    }, 300);
+
+    return () => {
+      isCancelled = true;
+      clearTimeout(timer);
+    };
+  }, [searchKeyword]);
 
   const handleLoadMore = () => {
     if (!isLoading && hasMore) {
@@ -134,16 +153,43 @@ function ArticleSection() {
             ))}
           </div>
 
-          {/* Search Input */}
-          <div className="relative w-full md:w-[320px]">
+          {/* Search Input + Suggestion Dropdown */}
+          <div className="relative w-full md:w-[360px]">
             <Input
               type="text"
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
+              value={searchKeyword}
+              onFocus={() => searchKeyword.trim() && setShowDropdown(true)}
+              onBlur={() => setTimeout(() => setShowDropdown(false), 180)}
+              onChange={handleSearchChange}
               placeholder="Search"
               className="h-11 pr-10 rounded-lg bg-white border-[#DAD6D1] text-sm placeholder:text-[#75716B]"
             />
             <Search className="w-4 h-4 text-[#75716B] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+
+            {showDropdown && (
+              <div className="absolute left-0 right-0 top-full mt-2 bg-white border border-[#DAD6D1] rounded-xl shadow-lg z-30 max-h-72 overflow-y-auto py-1">
+                {isSearching ? (
+                  <p className="px-4 py-3 text-sm text-[#75716B]">
+                    Searching...
+                  </p>
+                ) : searchResults.length > 0 ? (
+                  searchResults.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onMouseDown={() => navigate(`/post/${item.id}`)}
+                      className="w-full text-left px-4 py-2.5 text-sm text-[#26231E] hover:bg-[#F9F8F6] transition cursor-pointer"
+                    >
+                      {item.title}
+                    </button>
+                  ))
+                ) : (
+                  <p className="px-4 py-3 text-sm text-[#75716B]">
+                    No articles found
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Mobile Category Select */}
@@ -180,12 +226,6 @@ function ArticleSection() {
             />
           ))}
         </div>
-
-        {!isLoading && posts.length === 0 && (
-          <p className="text-center text-sm text-[#75716B] py-10">
-            No articles found.
-          </p>
-        )}
 
         {/* View More Button */}
         {hasMore && (

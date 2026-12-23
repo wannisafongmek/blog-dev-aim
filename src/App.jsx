@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { Toaster } from "@/components/ui/sonner";
 import NavBar from "./components/NavBar";
 import HeroSection from "./components/HeroSection";
 import ArticleSection from "./components/ArticleSection";
@@ -22,6 +23,7 @@ function HomePage() {
 function App() {
   return (
     <BrowserRouter>
+      <Toaster position="bottom-right" />
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/post/:postId" element={<ViewPostPage />} />
