@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import axios from "axios";
 import ReactMarkdown from "react-markdown";
+import { toast } from "sonner";
 import { Heart, Copy, Check } from "lucide-react";
 import NavBar from "../components/NavBar";
 import Footer from "../components/Footer";
@@ -57,13 +58,23 @@ function ViewPostPage() {
       }
     };
     loadPost();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [postId]);
 
   const handleCopyLink = async () => {
-    await navigator.clipboard.writeText(window.location.href);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      toast.success("Copied!", {
+        description: "This article has been copied to your clipboard",
+      });
+      setTimeout(() => setCopied(false), 1800);
+    } catch (error) {
+      console.error("Failed to copy link:", error);
+      toast.error("Failed to copy link");
+    }
   };
 
   if (loading) {
@@ -80,6 +91,8 @@ function ViewPostPage() {
 
   if (notFound || !post) return <NotFoundPage />;
 
+  const shareUrl = encodeURIComponent(window.location.href);
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F9F8F6]">
       <NavBar />
@@ -93,7 +106,11 @@ function ViewPostPage() {
         </button>
 
         <div className="w-full h-[260px] md:h-[460px] rounded-2xl overflow-hidden mb-8 bg-[#EFEEEB]">
-          <img src={post.image} alt={post.title} className="w-full h-full object-cover" />
+          <img
+            src={post.image}
+            alt={post.title}
+            className="w-full h-full object-cover"
+          />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
@@ -102,20 +119,24 @@ function ViewPostPage() {
               <span className="px-3 py-1 rounded-full text-xs font-medium bg-[#E5F7ED] text-[#12B76A]">
                 {post.category}
               </span>
-              <span className="text-sm text-[#75716B]">{formatDate(post.date)}</span>
+              <span className="text-sm text-[#75716B]">
+                {formatDate(post.date)}
+              </span>
             </div>
 
             <h1 className="text-2xl md:text-4xl font-semibold text-[#26231E] mb-4">
               {post.title}
             </h1>
-            <p className="text-base text-[#43403B] mb-6 leading-relaxed">{post.description}</p>
+            <p className="text-base text-[#43403B] mb-6 leading-relaxed">
+              {post.description}
+            </p>
 
             {/* ส่วนแปลง Markdown */}
             <div className="markdown text-[#26231E]">
               <ReactMarkdown>{post.content}</ReactMarkdown>
             </div>
 
-            {/* Action Bar: Like & Copy */}
+            {/* Action Bar: Like, Copy & Social Share */}
             <div className="flex flex-wrap items-center justify-between gap-4 mt-10 bg-[#EFEEEB] p-4 rounded-xl">
               <button
                 type="button"
@@ -126,14 +147,50 @@ function ViewPostPage() {
                 <span>{post.likes ?? 0}</span>
               </button>
 
-              <button
-                type="button"
-                onClick={handleCopyLink}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white border border-[#DAD6D1] text-sm font-medium text-[#26231E] cursor-pointer"
-              >
-                {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
-                <span>{copied ? "Copied" : "Copy"}</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleCopyLink}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white border border-[#DAD6D1] text-sm font-medium text-[#26231E] cursor-pointer"
+                >
+                  {copied ? (
+                    <Check className="w-4 h-4 text-emerald-600" />
+                  ) : (
+                    <Copy className="w-4 h-4" />
+                  )}
+                  <span>{copied ? "Copied" : "Copy"}</span>
+                </button>
+
+                <a
+                  href={`https://www.facebook.com/share.php?u=${shareUrl}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Share on Facebook"
+                  className="w-9 h-9 rounded-full bg-[#1877F2] text-white flex items-center justify-center text-sm font-bold hover:opacity-90"
+                >
+                  f
+                </a>
+
+                <a
+                  href={`https://www.linkedin.com/sharing/share-offsite/?url=${shareUrl}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Share on LinkedIn"
+                  className="w-9 h-9 rounded-full bg-[#0A66C2] text-white flex items-center justify-center text-xs font-bold hover:opacity-90"
+                >
+                  in
+                </a>
+
+                <a
+                  href={`https://www.twitter.com/share?&url=${shareUrl}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Share on Twitter"
+                  className="w-9 h-9 rounded-full bg-[#1DA1F2] text-white flex items-center justify-center text-sm font-bold hover:opacity-90"
+                >
+                  𝕏
+                </a>
+              </div>
             </div>
 
             {/* Comment Box */}
@@ -144,7 +201,9 @@ function ViewPostPage() {
               }}
               className="mt-8"
             >
-              <label className="block text-sm font-medium text-[#26231E] mb-2">Comment</label>
+              <label className="block text-sm font-medium text-[#26231E] mb-2">
+                Comment
+              </label>
               <textarea
                 rows={4}
                 value={comment}
@@ -167,7 +226,8 @@ function ViewPostPage() {
             <p className="text-xs text-[#75716B]">Author</p>
             <p className="font-semibold text-[#26231E] mb-2">{post.author}</p>
             <p className="text-sm text-[#75716B]">
-              Writer sharing practical thoughts on mindfulness, daily habits, and personal growth.
+              Writer sharing practical thoughts on mindfulness, daily habits,
+              and personal growth.
             </p>
           </aside>
         </div>
