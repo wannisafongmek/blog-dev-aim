@@ -10,6 +10,12 @@ import LoginPage from "./pages/LoginPage";
 import ProfilePage from "./pages/ProfilePage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import { Navigate } from "react-router-dom";
+import AdminArticlesPage from "./pages/admin/AdminArticlesPage";
+import AdminCategoriesPage from "./pages/admin/AdminCategoriesPage";
+import AdminProfilePage from "./pages/admin/AdminProfilePage";
+import AdminNotificationsPage from "./pages/admin/AdminNotificationsPage";
+import AdminResetPasswordPage from "./pages/admin/AdminResetPasswordPage";
 
 function HomePage() {
   return (
@@ -36,6 +42,12 @@ function App() {
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="*" element={<NotFoundPage />} />
+        <Route path="/admin" element={<Navigate to="/admin/articles" replace />} />
+        <Route path="/admin/articles" element={<AdminArticlesPage />} />
+        <Route path="/admin/categories" element={<AdminCategoriesPage />} />
+        <Route path="/admin/profile" element={<AdminProfilePage />} />
+        <Route path="/admin/notifications" element={<AdminNotificationsPage />} />
+        <Route path="/admin/reset-password" element={<AdminResetPasswordPage />} />
       </Routes>
     </BrowserRouter>
   );
