@@ -5,8 +5,10 @@ import HeroSection from "./components/HeroSection";
 import ArticleSection from "./components/ArticleSection";
 import Footer from "./components/Footer";
 import ViewPostPage from "./pages/ViewPostPage";
-import SignUpPage from "./pages/SignUpPage"; // เพิ่มตรงนี้
-import LoginPage from "./pages/LoginPage";   // เพิ่มตรงนี้
+import SignUpPage from "./pages/SignUpPage";
+import LoginPage from "./pages/LoginPage";
+import ProfilePage from "./pages/ProfilePage";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 function HomePage() {
@@ -29,8 +31,10 @@ function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/post/:postId" element={<ViewPostPage />} />
-        <Route path="/signup" element={<SignUpPage />} /> {/* เพิ่มตรงนี้ */}
-        <Route path="/login" element={<LoginPage />} />   {/* เพิ่มตรงนี้ */}
+        <Route path="/signup" element={<SignUpPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
